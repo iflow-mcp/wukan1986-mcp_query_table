@@ -1,4 +1,5 @@
 from typing import Annotated, List
+import os
 
 import fastmcp
 from loguru import logger
@@ -13,15 +14,25 @@ class QueryServer:
     def __init__(self) -> None:
         self.format: str = "markdown"
         self.browser = None
+        self.mock_mode = os.getenv("MCP_MOCK_MODE", "false").lower() == "true"
 
     async def start(self, format, endpoint, executable_path, user_data_dir):
         self.format: str = format
+
+        if self.mock_mode:
+            logger.info("运行在mock模式下，不需要浏览器")
+            return
+
         self.browser = await AsyncBrowser(endpoint=endpoint,
                                           executable_path=executable_path,
                                           devtools=False,
                                           user_data_dir=user_data_dir).__aenter__()
 
     async def query(self, query_input: str, query_type: QueryType, max_page: int, rename: bool, site: Site):
+        if self.mock_mode:
+            # Mock模式下返回模拟数据
+            return f"# Mock查询结果\n\n查询条件: {query_input}\n查询类型: {query_type}\n站点: {site}\n最大页数: {max_page}\n重命名: {rename}\n\n> 注意: 这是mock数据，实际使用需要浏览器支持"
+
         page = await self.browser.get_page()
         df = await qt_query(page, query_input, query_type, max_page, rename, site)
 
@@ -33,6 +44,10 @@ class QueryServer:
             return df.to_json(force_ascii=False, indent=2)
 
     async def chat(self, prompt: str, create: bool, files: List[str], provider: Provider):
+        if self.mock_mode:
+            # Mock模式下返回模拟数据
+            return f"Mock响应: {prompt}\n> 注意: 这是mock数据，实际使用需要浏览器支持"
+
         page = await self.browser.get_page()
         txt = await qt_chat(page, prompt, create, files, provider)
         return txt

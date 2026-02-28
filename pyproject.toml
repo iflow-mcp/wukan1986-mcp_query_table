@@ -1,5 +1,5 @@
 [project]
-name = "mcp_query_table"
+name = "iflow-mcp_wukan-mcp_query_table"
 authors = [
     { name = "wukan", email = "wu-kan@163.com" },
 ]
@@ -22,6 +22,9 @@ dependencies = [
     "tabulate"
 ]
 dynamic = ["version"]
+
+[project.scripts]
+mcp_query_table = "mcp_query_table:main"
 
 [build-system]
 requires = ["hatchling"]
